@@ -1,0 +1,476 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Vibe Coding ≠ Vibe Analysis｜用 GenAI 做數據分析的陷阱與紀律</title>
+<link rel="stylesheet" href="assets/style.css">
+<script src="assets/app.js" defer></script>
+<style>
+/* workshop 2: pitfalls cards, 3V, spot-the-errors */
+.pit{display:grid;grid-template-columns:repeat(auto-fit,minmax(250px,1fr));gap:12px;margin:14px 0}
+.pit .card h4{display:flex;gap:8px;align-items:center}
+.pit .no{display:inline-flex;align-items:center;justify-content:center;width:26px;height:26px;border-radius:50%;background:var(--accent);color:var(--accent-contrast);font-size:13px;font-weight:800;flex:none}
+.tagx{display:inline-block;font-size:12px;font-weight:800;border-radius:999px;padding:1px 10px;margin:6px 0 2px}
+.tagx.ex{background:var(--warn-soft);color:var(--warn)}
+.tagx.fx{background:var(--ok-soft);color:var(--ok)}
+.v3{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:12px;margin:14px 0}
+.v3 .card .big{font-size:26px;font-weight:800;color:var(--accent-deep)}
+.v3 .card .when{font-size:12.5px;color:var(--muted);font-weight:700;margin-bottom:6px}
+.demo{display:grid;grid-template-columns:minmax(0,1.4fr) minmax(0,1fr);gap:12px;margin:14px 0}
+@media(max-width:720px){.demo{grid-template-columns:minmax(0,1fr)}}
+.bubble{border:1px solid var(--line);border-radius:14px;padding:12px 16px;background:var(--surface)}
+.bubble.user{background:var(--accent-soft);border-color:var(--accent-line)}
+.bubble .who{font-size:12px;font-weight:800;color:var(--muted)}
+.bignum{font-size:34px;font-weight:800;color:var(--accent-deep);line-height:1.2}
+/* spot-the-errors */
+.report{border:1px solid var(--line);border-radius:14px;background:var(--surface);padding:16px 20px;margin:12px 0}
+.report h3{font-size:16px;margin:14px 0 6px}
+.report table{border-collapse:collapse;width:100%;font-size:13.5px;margin:6px 0}
+.report th,.report td{border:1px solid var(--line);padding:5px 8px;text-align:right}
+.report th:first-child,.report td:first-child{text-align:left}
+.report th{background:var(--bg)}
+.report .cap{font-size:12.5px;color:var(--muted)}
+.fl{cursor:pointer;border-radius:4px;padding:0 2px;border-bottom:1.5px dashed var(--muted);transition:background .15s}
+.fl:hover,.fl:focus-visible{background:var(--accent-soft);outline:none}
+tr.fl{border-bottom:none}
+.fl.on{background:#FFE58A;color:#1a1a1a;border-bottom-color:transparent}
+.fl.hit{background:var(--ok-soft);color:inherit;box-shadow:inset 0 -2px 0 var(--ok)}
+.fl.miss{background:transparent;box-shadow:inset 0 0 0 2px var(--warn)}
+.fl.false{background:var(--bad-soft);color:inherit;box-shadow:inset 0 -2px 0 var(--bad)}
+.fl .badge{display:none;font-size:11px;font-weight:800;border-radius:6px;padding:0 6px;margin-left:4px;vertical-align:1px}
+.fl.hit .badge,.fl.miss .badge{display:inline;background:var(--ok);color:#fff}
+.fl.miss .badge{background:var(--warn)}
+.ste-bar{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin:10px 0}
+.ste-bar .stat{font-weight:700;font-size:14px}
+.timer{font-family:var(--font-mono);font-size:20px;font-weight:800;color:var(--accent-deep);min-width:70px}
+.ans-list{display:none;margin-top:12px}
+.ans-list.show{display:block}
+.ans-item{border:1px solid var(--line);border-radius:10px;padding:10px 14px;margin:8px 0;background:var(--surface);font-size:14px}
+.ans-item b.k{display:inline-block;min-width:54px;color:var(--accent-deep)}
+.ans-item .zh{display:block;color:var(--muted);font-size:13px}
+.legend{font-size:12.5px;color:var(--muted)}
+.legend span{display:inline-block;padding:0 6px;border-radius:4px;margin-right:6px}
+.check3{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:12px}
+.check3 label{display:flex;gap:8px;align-items:flex-start;font-size:14px;margin:6px 0;cursor:pointer}
+.check3 input{margin-top:4px;accent-color:var(--accent)}
+.prompt-wrap{position:relative;margin-top:10px}
+.prompt-wrap pre{margin:0;white-space:pre-wrap}
+.copybtn{position:absolute;top:8px;right:8px;font-family:var(--font-body);font-size:12px;border:1px solid var(--accent-line);background:var(--accent-soft);color:var(--accent-deep);border-radius:7px;padding:3px 10px;cursor:pointer}
+.copybtn:hover{background:var(--accent);color:var(--accent-contrast)}
+</style>
+</head>
+<body>
+
+<header class="top">
+  <div class="top-in">
+    <a class="brand" href="#top">Vibe Coding ≠ Vibe Analysis</a>
+    <nav>
+      <a href="#s1">1 Demo</a>
+      <a href="#s2">2 Why</a>
+      <a href="#s3">3 Pitfalls</a>
+      <a href="#s4">4 3V</a>
+      <a href="#s5">5 Spot the errors</a>
+      <a href="#s6">6 Checklist</a>
+    </nav>
+  </div>
+</header>
+
+<main class="wrap">
+
+  <section class="hero" id="top">
+    <div class="eyebrow">Talk &amp; workshop 演講與工作坊 · Yu-Hsiu Lin, Ph.D., RN 林育秀 · National Chung Cheng University 中正大學</div>
+    <h1>Vibe Coding ≠ Vibe Analysis</h1>
+    <p class="h1-zh">用 GenAI 做數據分析的陷阱與紀律<span style="font-size:14px;color:var(--muted);font-weight:400">（Pitfalls and Discipline in GenAI-Assisted Data Analysis）</span></p>
+    <div class="bi">
+      <p class="en lead">Code that runs is not the same as an analysis that is right. In software, mistakes crash; in data analysis, they stay silent and still produce p-values, charts, and a confident conclusion. This workshop shows where GenAI-assisted analysis goes wrong, gives you the <b>3V discipline</b> (Vibe, Verify, Validate) to catch it, and ends with a hands-on <b>spot-the-errors</b> challenge on a real AI-written report.</p>
+      <p class="zh">程式跑得出來，不代表分析是對的。寫軟體時錯了會當機；做數據分析時錯誤卻是無聲的，照樣產出 p 值、圖表和一段篤定的結論。本工作坊說明 GenAI 輔助分析會在哪裡出錯，給你一套抓錯的 <b>3V 紀律</b>（Vibe、Verify、Validate），最後用一份真的由 AI 寫出的報告進行<b>抓錯挑戰</b>。</p>
+    </div>
+    <div class="chips">
+      <span class="chip">Silent errors 無聲錯誤</span>
+      <span class="chip">8 pitfalls 八個陷阱</span>
+      <span class="chip">3V discipline 3V 紀律</span>
+      <span class="chip">Spot-the-errors game 抓錯挑戰</span>
+    </div>
+    <div class="ctable-wrap">
+      <table class="ctable">
+        <thead><tr><th>Segment 段落</th><th>Content 內容</th><th>90 min</th><th>60 min</th></tr></thead>
+        <tbody>
+          <tr><td><a href="#s1">§1</a></td><td>Opening demo: the confident wrong answer 開場示範</td><td>10</td><td>5</td></tr>
+          <tr><td><a href="#s2">§2</a></td><td>Why vibe coding fails in analysis 為什麼會失靈</td><td>10</td><td>7</td></tr>
+          <tr><td><a href="#s3">§3</a></td><td>Eight pitfalls 八個陷阱</td><td>25</td><td>15</td></tr>
+          <tr><td><a href="#s4">§4</a></td><td>The 3V discipline 3V 紀律</td><td>20</td><td>15</td></tr>
+          <tr><td><a href="#s5">§5</a></td><td>Hands-on: spot the errors 抓錯挑戰</td><td>20</td><td>homework 課後</td></tr>
+          <tr><td><a href="#s6">§6</a></td><td>Checklist &amp; self-check 檢查清單與自我檢測</td><td>5</td><td>5</td></tr>
+        </tbody>
+      </table>
+    </div>
+    <div class="callout good"><span class="mark">Materials<br>教材下載</span><span>
+      📽️ <b>Slides 投影片（34 pages, English）:</b>
+      <a href="files/vibe_analysis_20261216.pdf" target="_blank" rel="noopener">PDF</a> ·
+      <a href="files/vibe_analysis_20261216.pptx">PPTX</a><br>
+      📊 <b>Case data 案例資料（300 rows, simulated 模擬資料）:</b>
+      <a href="files/sleep_gpa_sample.csv">CSV</a> ·
+      <a href="files/sleep_gpa_sample.xlsx">Excel (with codebook 含編碼簿)</a><br>
+      📝 <b>AI report for the game 抓錯報告:</b>
+      <a href="files/ai_report_exercise_en.html" target="_blank" rel="noopener">English (printable)</a> ·
+      <a href="files/ai_report_exercise.html" target="_blank" rel="noopener">中文（可列印）</a><br>
+      Columns 欄位: id, gender (1/2), dept, age, night_job, sleep_hours, phone_hours, gpa. The <code>dept</code> values are in Chinese: 資管系 = Information Management, 護理系 = Nursing, 企管系 = Business Administration, 資工系 = Computer Science.
+      <span class="zh">dept 欄位為中文科系名稱。資料為教學用模擬資料，刻意埋了幾個問題——先別看 codebook，試試你和 AI 會不會發現。</span>
+    </span></div>
+  </section>
+
+  <!-- ============ 1 Demo ============ -->
+  <section class="unit" id="s1">
+    <div class="sec-label"><span class="sec-num">§1</span><div><h2>The Confident Wrong Answer</h2><p class="h2-zh">開場示範：AI 自信但錯誤的答案</p></div></div>
+    <div class="demo">
+      <div>
+        <div class="bubble user"><div class="who">Student 同學</div>
+          Attached is data on 300 university students. Analyze whether sleep hours are related to GPA and write a conclusion.
+          <span class="zh" style="display:block;color:var(--muted);font-size:13.5px">附件是 300 位大學生的資料。幫我分析睡眠時數和 GPA 有沒有關係，並寫出結論。</span></div>
+        <div class="bubble" style="margin-top:10px"><div class="who">AI assistant AI 助理</div>
+          The data has been cleaned. Sleep hours and GPA show a significant positive correlation:
+          <div class="bignum">r = 0.38</div>p &lt; .001, n = 245<br>
+          Conclusion: the more students sleep, the better their grades. Students should sleep more.
+          <span class="zh" style="display:block;color:var(--muted);font-size:13.5px">資料已完成清理。睡眠時數與 GPA 呈顯著正相關。結論：睡得越多成績越好，建議學生增加睡眠。</span></div>
+      </div>
+      <div class="bubble"><div class="who">Mean age of respondents 受訪者平均年齡</div><div class="bignum">92.4</div>years 歲 — did you notice? 你注意到了嗎？</div>
+    </div>
+    <div id="cp1"></div>
+    <div class="acc"><button class="acc-h">Reveal: four problems nobody saw <span class="zh">揭曉：沒人發現的四個問題</span></button><div class="acc-b">
+      <ol>
+        <li><b>Missing values silently dropped</b> — 300 rows became 245; the 55 dropped are concentrated among students with night jobs (61% vs 6%). <span class="zh">缺失值被默默刪掉：被刪的 55 筆集中在夜間打工學生。</span></li>
+        <li><b>999 treated as an age</b> — 999 means “no answer,” so the mean age became 92.4. <span class="zh">999 代表未填答，卻被當成年齡。</span></li>
+        <li><b>Duplicate rows kept</b> — 6 students appear twice. <span class="zh">6 位學生重複出現，樣本數被灌大。</span></li>
+        <li><b>Correlation written as causation</b> — cross-sectional data, yet the AI recommends “sleep more.” <span class="zh">橫斷面資料卻給出因果建議。</span></li>
+      </ol>
+      <p class="note">Not one line of code failed, yet the conclusion is unusable. 程式一行錯誤都沒有，結論卻不能用。</p>
+    </div></div>
+  </section>
+
+  <!-- ============ 2 Why ============ -->
+  <section class="unit" id="s2">
+    <div class="sec-label"><span class="sec-num">§2</span><div><h2>Why Vibe Coding Fails in Analysis</h2><p class="h2-zh">為什麼 vibe coding 在分析上失靈</p></div></div>
+    <div class="bi">
+      <p class="en"><b>Vibe coding</b>: describe what you want in plain language, let the AI write and run the code, and accept the result if it “feels right.” In software this often works, because mistakes crash or throw errors. In data analysis, <b>errors are silent</b>.</p>
+      <p class="zh"><b>Vibe coding</b>：用自然語言描述需求、讓 AI 寫程式並執行，結果「感覺對」就接受。寫軟體時這招常常可行，因為錯了會當機或報錯；但在數據分析裡，<b>錯誤是無聲的</b>。</p>
+    </div>
+    <div class="ctable-wrap">
+      <table class="ctable">
+        <thead><tr><th>Question 比較</th><th>Software 寫軟體</th><th>Data analysis 做分析</th></tr></thead>
+        <tbody>
+          <tr><td><b>When it’s wrong 錯了會怎樣</b></td><td>It crashes or throws an error 當機、報錯</td><td><b>It still produces numbers and charts 照樣產出數字和圖</b></td></tr>
+          <tr><td><b>How you know it’s right 怎麼知道對</b></td><td>Tests, user feedback 測試、使用者回饋</td><td>Only through study design and verification 只能靠研究設計與驗證</td></tr>
+          <tr><td><b>Cost of an error 錯誤的代價</b></td><td>Fixing a bug 修一個 bug</td><td>A wrong conclusion gets cited and acted on 錯誤結論被引用、做成決策</td></tr>
+          <tr><td><b>Who is responsible 誰負責</b></td><td>The developer 開發者</td><td>The researcher, not the AI 研究者，不是 AI</td></tr>
+        </tbody>
+      </table>
+    </div>
+    <div class="cards2">
+      <div class="card"><h4>Confirmation bias 確認偏誤</h4><p>If the result matches what we expected, we stop checking.<span class="zh">結果符合預期，就不再往下查。</span></p></div>
+      <div class="card"><h4>Automation bias 自動化偏誤</h4><p>We trust the machine’s math over our own.<span class="zh">覺得機器算的比自己算的準。</span></p></div>
+      <div class="card"><h4>Authority 權威感</h4><p>A confident tone and professional formatting look like correctness.<span class="zh">語氣篤定、格式專業，看起來就像對的。</span></p></div>
+    </div>
+  </section>
+
+  <!-- ============ 3 Pitfalls ============ -->
+  <section class="unit" id="s3">
+    <div class="sec-label"><span class="sec-num">§3</span><div><h2>Eight Pitfalls of GenAI Data Analysis</h2><p class="h2-zh">GenAI 數據分析的八個陷阱</p></div></div>
+    <div class="pit" id="pit"></div>
+    <div class="callout info"><span class="mark">Common thread<br>共同點</span><span>None of them throws an error. What we need is not a better prompt but a fixed routine of checks.<span class="zh">八個陷阱都不會報錯。我們需要的不是更好的 prompt，而是一套固定的檢查紀律。</span></span></div>
+  </section>
+
+  <!-- ============ 4 3V ============ -->
+  <section class="unit" id="s4">
+    <div class="sec-label"><span class="sec-num">§4</span><div><h2>The 3V Discipline</h2><p class="h2-zh">3V 紀律：每次分析都走一遍</p></div></div>
+    <div class="v3">
+      <div class="card"><div class="big">Vibe</div><div class="when">Before you start 動手之前</div>
+        Write a half-page analysis plan: research question, variable definitions (attach the codebook), planned method, missing-data plan, and <b>what counts as a finding — decided in advance</b>.
+        <span class="zh">寫半頁分析計畫：研究問題、變數定義（附 codebook）、預計方法、缺失值處理，以及<b>事先決定什麼算有發現</b>。</span></div>
+      <div class="card"><div class="big">Verify</div><div class="when">Between every step 每一步之間</div>
+        Check row counts after every step · scan descriptives for implausible values · recompute one key number by hand · cross-check with another tool · read the cleaning and model code.
+        <span class="zh">每一步核對筆數 · 看描述統計找不合理值 · 手算一個關鍵數字 · 換工具交叉比對 · 讀懂清理與模型的程式碼。</span></div>
+      <div class="card"><div class="big">Validate</div><div class="when">Before you conclude 下結論之前</div>
+        Does it make sense in the field? Does it hold up another way (sensitivity analysis)? Could you justify every step to your advisor?
+        <span class="zh">符合領域常識嗎？換一種合理做法還成立嗎（敏感度分析）？能向指導老師說明每一步嗎？</span></div>
+    </div>
+    <p class="note">The AI executes. You judge. AI 負責執行，你負責判斷。</p>
+    <h3 style="margin-top:18px">Prompt template 給 AI 的分析規則</h3>
+    <div class="tabs" id="pt-tabs"><button class="tab sel" data-pane="pt-en">English</button><button class="tab" data-pane="pt-zh">中文</button></div>
+    <div class="tabpanes">
+      <div class="tabpane sel" id="pt-en"><div class="prompt-wrap"><pre class="code" id="pr-en">You are my data-analysis assistant. Follow these rules:
+1. Before you start, list your assumptions about the data (variable meanings, coding, missing values) and wait for my confirmation.
+2. After every data-processing step, report the row count and the reason for any change.
+3. When choosing a statistical method, explain why, its assumptions, and how to check them.
+4. When interpreting results, use only numbers that actually appear in the output.
+5. Describe associations, not causes, unless the study design supports causal inference.
+6. Finally, provide complete, re-runnable code.
+
+My research question: ___
+Variable descriptions (codebook): ___</pre><button class="copybtn" data-copy="pr-en">📋 Copy 複製</button></div></div>
+      <div class="tabpane" id="pt-zh"><div class="prompt-wrap"><pre class="code" id="pr-zh">你是我的資料分析助理。請遵守以下規則：
+1. 動手前，先列出你對資料的假設（變數意義、編碼、缺失值），等我確認。
+2. 每一步資料處理後，回報資料筆數與變化原因。
+3. 選擇統計方法時，說明理由與前提假設，並說明如何檢查。
+4. 解讀結果時，只能使用輸出中實際出現的數字。
+5. 結論用「關聯」而非「因果」，除非研究設計支持因果推論。
+6. 最後提供完整、可重跑的程式碼。
+
+我的研究問題：＿＿＿
+變數說明（codebook）：＿＿＿</pre><button class="copybtn" data-copy="pr-zh">📋 Copy 複製</button></div></div>
+    </div>
+    <p class="note">A prompt reduces errors; it does not replace the 3V checks. prompt 只能降低錯誤，不能取代 3V 檢查。</p>
+  </section>
+
+  <!-- ============ 5 Spot the errors ============ -->
+  <section class="unit" id="s5">
+    <div class="sec-label"><span class="sec-num">§5</span><div><h2>Spot the Errors: Could This Report Be Submitted?</h2><p class="h2-zh">抓錯挑戰：這份報告能交出去嗎？</p></div></div>
+    <div class="bi">
+      <p class="en">A student gave <code>sleep_gpa_sample.csv</code> to an AI and plans to submit the report below unchanged. It hides <b>6 errors + 1 bonus</b>. <b>Click every sentence or table row you think is wrong</b> (click again to unflag), then press <b>Check</b>. Some sentences are correct — false alarms count against you.</p>
+      <p class="zh">某位同學把 <code>sleep_gpa_sample.csv</code> 交給 AI，打算原封不動交出下面這份報告。報告裡藏了 <b>6 個錯誤＋1 題加分題</b>。<b>點選你認為有問題的句子或表格列</b>（再點一次取消），然後按「對答案」。有些句子其實沒錯——誤報會扣分。</p>
+    </div>
+    <div class="ste-bar">
+      <button class="btn" id="tm-btn">⏱ Start 10-min timer 開始計時</button><span class="timer" id="tm">10:00</span>
+      <span class="stat" id="ste-stat">Flagged 已標記 0</span>
+    </div>
+    <div class="tabs" id="rp-tabs"><button class="tab sel" data-pane="rp-en">English report</button><button class="tab" data-pane="rp-zh">中文報告</button></div>
+    <div class="tabpanes">
+      <div class="tabpane sel" id="rp-en"><div class="report" id="report-en"></div></div>
+      <div class="tabpane" id="rp-zh"><div class="report" id="report-zh"></div></div>
+    </div>
+    <div class="ste-bar">
+      <button class="btn primary" id="ste-check">✔ Check 對答案</button>
+      <button class="btn" id="ste-reset">↺ Reset 重來</button>
+      <span class="stat" id="ste-score"></span>
+    </div>
+    <p class="legend" id="ste-legend" style="display:none"><span style="background:var(--ok-soft);box-shadow:inset 0 -2px 0 var(--ok)">found 找到</span><span style="box-shadow:inset 0 0 0 2px var(--warn)">missed 漏掉</span><span style="background:var(--bad-soft);box-shadow:inset 0 -2px 0 var(--bad)">false alarm 誤報</span></p>
+    <div class="ans-list" id="ste-ans"></div>
+    <div class="callout info"><span class="mark">Classroom<br>課堂進行</span><span>Teams of 3–4: work from the printed report (<a href="files/ai_report_exercise_en.html" target="_blank" rel="noopener">EN</a> / <a href="files/ai_report_exercise.html" target="_blank" rel="noopener">中文</a>) and the raw data, write down <b>where · why · how to fix</b> for each error. Use this page to check afterwards.<span class="zh">3–4 人一組，用列印的報告與原始資料作答，每個錯誤寫下「在哪裡、為什麼錯、怎麼修」；之後再用本頁對答案。</span></span></div>
+  </section>
+
+  <!-- ============ 6 Checklist + quiz ============ -->
+  <section class="unit" id="s6">
+    <div class="sec-label"><span class="sec-num">§6</span><div><h2>Take-Home Checklist &amp; Self-Check</h2><p class="h2-zh">帶走的檢查清單與自我檢測</p></div></div>
+    <div class="check3">
+      <div class="card"><h4>Before · Vibe 分析前</h4>
+        <label><input type="checkbox">Write down the question and method 寫下研究問題與方法</label>
+        <label><input type="checkbox">Prepare the codebook 準備 codebook</label>
+        <label><input type="checkbox">Confirm the data may be uploaded (IRB, de-identification) 確認可否上傳（IRB、去識別化）</label>
+        <label><input type="checkbox">Decide what counts as a finding 事先決定什麼算有發現</label></div>
+      <div class="card"><h4>During · Verify 分析中</h4>
+        <label><input type="checkbox">Check row counts at every step 每一步核對筆數</label>
+        <label><input type="checkbox">Scan descriptives for implausible values 看描述統計找不合理值</label>
+        <label><input type="checkbox">Check the method’s assumptions 檢查方法的前提假設</label>
+        <label><input type="checkbox">Recompute one number another way 換方法重算一個數字</label>
+        <label><input type="checkbox">Understand the key code 讀懂關鍵程式碼</label></div>
+      <div class="card"><h4>After · Validate 分析後</h4>
+        <label><input type="checkbox">Every number matches the output 每個數字對得上輸出</label>
+        <label><input type="checkbox">Conclusion verbs fit the design 結論動詞符合研究設計</label>
+        <label><input type="checkbox">Run one sensitivity analysis 做一個敏感度分析</label>
+        <label><input type="checkbox">Save code, versions, and prompts 保存程式碼、版本與 prompt</label>
+        <label><input type="checkbox">Be able to explain it to someone else 講得給別人聽</label></div>
+    </div>
+    <div class="quiz-list" id="quiz" style="margin-top:20px"></div>
+    <div class="scorebar"><span class="stat" id="q-stat">Answered 0 / 5</span><div class="bar"><div class="fill" id="q-fill"></div></div><span class="score-msg" id="q-msg">Ungraded self-check 不計分自主練習</span></div>
+    <div class="callout good"><span class="mark">One last thought<br>最後一句話</span><span>Next time an AI hands you a beautiful p-value, ask yourself: where did it come from? AI can write your code. The conclusions are yours.<span class="zh">下次 AI 給你一個漂亮的 p 值時，先問自己：它是怎麼來的？AI 可以幫你寫程式，但結論由你負責。</span></span></div>
+  </section>
+
+</main>
+
+<footer>
+  <div class="wrap">Vibe Coding ≠ Vibe Analysis · Yu-Hsiu Lin 林育秀 · National Chung Cheng University · Case data are simulated for teaching 案例資料為教學用模擬資料 · Quizzes are ungraded self-practice 測驗為不計分自主練習</div>
+</footer>
+
+<script>
+document.addEventListener("DOMContentLoaded", () => {
+
+  /* ============ pitfalls ============ */
+  const PIT = [
+    ["The AI doesn’t know your data","AI 不懂你的資料","In a survey, 9 means “refused,” but the AI averages it as a score of 9; the same goes for an age of 999.","問卷的 9 代表拒答，AI 當成分數 9 算進平均；年齡 999 也一樣。","Give the AI your codebook and have it list its assumptions about each variable first.","先把 codebook 給 AI，要它先列出對每個變數的假設。"],
+    ["Silent data cleaning","沉默的資料清理","After dropna or a merge, 300 rows become 245, and nobody mentions it in the report.","dropna 或 merge 之後，300 筆變成 245 筆，報告裡沒人提。","Require a row count, and the reason for any change, after every step.","要求每一步都回報資料筆數與變化原因。"],
+    ["The wrong method","方法選錯","Pre/post data analyzed with an independent-samples t-test; patients from the same hospital treated as independent.","前後測用獨立樣本 t 檢定；同一家醫院的病人被當成彼此獨立。","Choose the method yourself first, then have the AI implement it and check its assumptions.","先自己決定方法，再請 AI 實作並檢查前提假設。"],
+    ["Forking paths and p-hacking","分叉路徑與 p-hacking","Asking “try another way” again and again until something is significant.","一直叫 AI「換個方式看看」，問到顯著為止。","Write an analysis plan before you start, and keep a record of every attempt.","動手前寫分析計畫，保留每一次嘗試的紀錄。"],
+    ["Hallucination","幻覺","Function arguments that don’t exist; numbers in the conclusion that aren’t in the output.","不存在的函式參數；結論裡出現輸出表沒有的數字。","Check every number in the report against the output, one by one.","報告中的每個數字，都回到輸出逐一核對。"],
+    ["Correlation as causation","相關說成因果","“Sleep improves grades”; “phones help students learn.”","「睡眠會提升成績」「手機有助學習」。","Check the verb in the conclusion: is it associated with, predicts, or causes?","檢查結論的動詞：是相關、預測，還是導致？"],
+    ["Reproducibility","再現性","The same prompt gives different results twice; only screenshots were kept, not the code.","同一個 prompt 跑兩次結果不同；只留截圖，沒留程式碼。","Save the code, set a random seed, and record package versions and prompts.","存程式碼、設定隨機種子、記錄套件版本與 prompt。"],
+    ["Privacy and ethics","隱私與倫理","Uploading files with medical record or student ID numbers straight to a cloud AI.","把含病歷號、學號的檔案直接上傳到雲端 AI。","Check IRB approval and data-use rules first, and de-identify before uploading.","先確認 IRB 與資料使用規範，上傳前去識別化。"]
+  ];
+  document.getElementById("pit").innerHTML = PIT.map((p,i) =>
+    '<div class="card"><h4><span class="no">'+(i+1)+'</span><span>'+p[0]+'<span class="zh" style="display:block">'+p[1]+'</span></span></h4>'
+    + '<span class="tagx ex">Example 例子</span><p>'+p[2]+'<span class="zh">'+p[3]+'</span></p>'
+    + '<span class="tagx fx">Fix 對策</span><p>'+p[4]+'<span class="zh">'+p[5]+'</span></p></div>'
+  ).join("");
+
+  /* ============ opening checkpoint ============ */
+  initCheckpoint("cp1", {
+    en:"Before the reveal: which detail in the AI’s answer should make you stop first?",
+    zh:"揭曉前：AI 的回答中，哪個細節最該讓你先停下來？",
+    opts:["r = 0.38 is too small to matter r 太小","n = 245, when the file has 300 rows 檔案有 300 筆，卻只用了 245 筆","p < .001 is too significant p 值太顯著"],
+    ans:1,
+    exp_en:"A changed row count is the first sign of silent cleaning. Ask: who was dropped, and why?",
+    exp_zh:"筆數改變是「沉默清理」的第一個訊號。要問：誰被刪掉了？為什麼？"
+  });
+
+  /* ============ copy buttons + tabs ============ */
+  document.querySelectorAll(".copybtn").forEach(b=>{
+    b.addEventListener("click", ()=>{
+      const txt = document.getElementById(b.dataset.copy).textContent;
+      navigator.clipboard.writeText(txt).then(()=>{
+        const old = b.textContent; b.textContent = "✅ Copied 已複製";
+        setTimeout(()=>{ b.textContent = old; }, 1500);
+      }).catch(()=>{ b.textContent = "Select & copy 請手動複製"; });
+    });
+  });
+  initTabs("pt-tabs");
+  initTabs("rp-tabs");
+
+  /* ============ spot the errors ============ */
+  // key: error id (e1–e6, b = bonus) or d* = correct statement (distractor)
+  const ANS = {
+    e1:["Inconsistent sample size: descriptives use 300, the regression 245, with no explanation; the 55 dropped are concentrated among night-job students (61% vs 6% missing), so “to ensure accuracy” is false. Fix: report the missing-data pattern, compare before and after, consider multiple imputation.","樣本數不一致：描述統計 300、迴歸 245，沒說明；被刪的 55 筆集中在夜間打工學生，「確保準確性」不成立。修正：報告缺失模式、比較刪除前後、考慮多重插補。"],
+    e2:["“No duplicates found” — there are 6 identical duplicate rows. The AI reported a check it never ran. Fix: check by id, remove, and report it.","宣稱「確認無重複值」，實際有 6 筆完全重複——AI 說了自己沒做的檢查。修正：用 id 檢查並移除，報告結果。"],
+    e3:["Gender (coded 1/2) treated as continuous: “each one-unit increase in gender” is meaningless. Fix: treat it as categorical and interpret the group difference.","性別 1/2 被當成連續變數，「每增加 1 單位」沒有意義。修正：改為類別變數，解讀組間差異。"],
+    e4:["The text says sleep β = 0.41; Table 2 says 0.140. Fix: check every number in the text against the output.","內文寫睡眠 β = 0.41，表 2 是 0.140。修正：每個數字回到輸出核對。"],
+    e5:["Phones “help learning” is Simpson’s paradox: department is not controlled. Phone-heavy departments already have higher GPAs; with department in the model, the phone coefficient becomes −0.110 (p < .001). Fix: add department; plot by group.","手機「有助學業」是 Simpson 悖論：沒有控制科系。手機用得多的科系本來 GPA 就高；加入科系後係數變成 −0.110。修正：納入科系、分組畫圖。"],
+    e6:["“Demonstrates … causes” plus a policy recommendation, from cross-sectional data. Fix: say “is associated with” and state the design’s limitations.","橫斷面資料寫成「證實……導致」還提出政策建議。修正：改用「相關」，說明研究設計限制。"],
+    b:["Bonus: mean age 92.37 — 999 is the code for “no answer,” and the AI copied it into the text. Fix: set 999 to missing per the codebook.","加分題：平均年齡 92.37 歲——999 是未填答代碼，AI 還照抄進內文。修正：依 codebook 設為缺失。"]
+  };
+  const DIS = {
+    d1:["This is fine: 6.63 h is indeed below 7 h.","這句沒錯：6.63 小時確實低於 7 小時。"],
+    d2:["The numbers are what the data give (r = 0.378); the problem is the filtered sample (error 1), not this calculation.","這個數字是資料算出來的（r = 0.378）；問題出在樣本被篩過（錯誤 1），不是這個計算。"],
+    d3:["This row is correct as output.","這一列是正確的輸出。"],
+    d4:["R² = 0.203 is the model’s real value.","R² = 0.203 是模型真實的值。"]
+  };
+  const T = (k,cls,en) => '<span class="fl" tabindex="0" role="button" data-k="'+k+'">'+en+'<span class="badge"></span></span>';
+  const TR = (k,cells) => '<tr class="fl" tabindex="0" role="button" data-k="'+k+'">'+cells.map(c=>'<td>'+c+'</td>').join("")+'</tr>';
+  const R = {
+    en:'<h3 style="margin-top:0">Sleep, Phone Use, and Academic Performance Among University Students</h3>'
+      +'<h3>1. Data and Cleaning</h3><p>The dataset contains 300 university students and 8 variables: gender, department, age, night job, sleep hours, phone hours, and GPA. '
+      +T("e2",0,"The data has been cleaned and checked, and no duplicate records were found.")+' '
+      +T("e1",0,"Sleep hours had some missing values, which were handled with complete-case analysis (listwise deletion) to ensure the accuracy of the results.")+'</p>'
+      +'<h3>2. Descriptive Statistics</h3><table><tr><th>Variable</th><th>N</th><th>Mean</th><th>SD</th><th>Min</th><th>Max</th></tr>'
+      +TR("b",["Age","300","92.37","255.48","18.00","999.00"])
+      +'<tr><td>Sleep hours</td><td>245</td><td>6.63</td><td>1.03</td><td>3.90</td><td>9.10</td></tr><tr><td>Phone hours</td><td>300</td><td>4.96</td><td>2.13</td><td>1.00</td><td>10.90</td></tr><tr><td>GPA</td><td>300</td><td>3.14</td><td>0.44</td><td>1.64</td><td>4.30</td></tr></table>'
+      +'<p class="cap">Table 1. Descriptive statistics (N = 300)</p><p>'
+      +T("b",0,"The respondents’ mean age is 92.37 years.")+' They sleep an average of 6.63 hours per night, '
+      +T("d1",0,"slightly below the recommended 7 hours")+', and use their phones for nearly 5 hours a day.</p>'
+      +'<h3>3. Correlation Analysis</h3><p>'+T("d2",0,"Sleep hours were significantly and positively correlated with GPA (r = 0.378, p &lt; .001)")+', and '
+      +T("e5",0,"phone hours were also significantly and positively correlated with GPA (r = 0.170, p = .003)")+'.</p>'
+      +'<h3>4. Regression Analysis</h3><table><tr><th>Variable</th><th>β</th><th>SE</th><th>p</th></tr>'
+      +'<tr><td>Intercept</td><td>2.185</td><td>0.214</td><td>&lt; .001</td></tr><tr><td>Sleep hours</td><td>0.140</td><td>0.026</td><td>&lt; .001</td></tr><tr><td>Phone hours</td><td>0.039</td><td>0.012</td><td>.001</td></tr><tr><td>Gender</td><td>−0.082</td><td>0.050</td><td>.105</td></tr>'
+      +TR("d3",["Night job","−0.168","0.085",".050"])+'</table>'
+      +'<p class="cap">Table 2. Multiple regression predicting GPA (N = 245, '+T("d4",0,"R² = 0.203")+')</p><p>Controlling for the other variables, '
+      +T("e4",0,"each additional hour of sleep raises GPA by 0.41 points on average (p &lt; .001)")+', a substantial effect. Phone hours have a significant positive effect on GPA: each additional hour of use raises GPA by 0.039 points, '
+      +T("e5",0,"suggesting that phones may serve as learning tools that support academic performance")+'. '
+      +T("e3",0,"For each one-unit increase in gender, GPA decreases by 0.082 points")+', although this is not significant.</p>'
+      +'<h3>5. Conclusions and Recommendations</h3><p>'+T("e6",0,"This study demonstrates that insufficient sleep causes poorer academic performance")+', while moderate phone use improves grades. '
+      +T("e6",0,"We recommend that the university promote a “sleep 8 hours every night” policy")+' and encourage students to make good use of their phones for learning.</p>',
+    zh:'<h3 style="margin-top:0">大學生睡眠、手機使用與學業表現之分析報告</h3>'
+      +'<h3>一、資料與清理</h3><p>本研究資料共 300 位大學生，包含性別、科系、年齡、夜間打工、睡眠時數、手機使用時數與 GPA 等 8 個變數。'
+      +T("e2",0,"資料已完成清理，經檢查確認無重複值。")
+      +T("e1",0,"睡眠時數有部分缺失，已採用完整個案分析（listwise deletion）處理，確保結果的準確性。")+'</p>'
+      +'<h3>二、描述統計</h3><table><tr><th>變數</th><th>N</th><th>平均數</th><th>標準差</th><th>最小值</th><th>最大值</th></tr>'
+      +TR("b",["年齡","300","92.37","255.48","18.00","999.00"])
+      +'<tr><td>睡眠時數</td><td>245</td><td>6.63</td><td>1.03</td><td>3.90</td><td>9.10</td></tr><tr><td>手機使用時數</td><td>300</td><td>4.96</td><td>2.13</td><td>1.00</td><td>10.90</td></tr><tr><td>GPA</td><td>300</td><td>3.14</td><td>0.44</td><td>1.64</td><td>4.30</td></tr></table>'
+      +'<p class="cap">表 1　樣本描述統計（N = 300）</p><p>'
+      +T("b",0,"受訪學生平均年齡為 92.37 歲，")+'平均每晚睡眠 6.63 小時，'+T("d1",0,"略低於建議的 7 小時")+'；平均每日使用手機近 5 小時。</p>'
+      +'<h3>三、相關分析</h3><p>'+T("d2",0,"睡眠時數與 GPA 呈顯著正相關（r = 0.378, p &lt; .001）")+'，'
+      +T("e5",0,"手機使用時數與 GPA 亦呈顯著正相關（r = 0.170, p = .003）")+'。</p>'
+      +'<h3>四、迴歸分析</h3><table><tr><th>變數</th><th>β</th><th>SE</th><th>p</th></tr>'
+      +'<tr><td>截距</td><td>2.185</td><td>0.214</td><td>&lt; .001</td></tr><tr><td>睡眠時數</td><td>0.140</td><td>0.026</td><td>&lt; .001</td></tr><tr><td>手機使用時數</td><td>0.039</td><td>0.012</td><td>.001</td></tr><tr><td>性別</td><td>−0.082</td><td>0.050</td><td>.105</td></tr>'
+      +TR("d3",["夜間打工","−0.168","0.085",".050"])+'</table>'
+      +'<p class="cap">表 2　GPA 之多元迴歸分析（N = 245，'+T("d4",0,"R² = 0.203")+'）</p><p>結果顯示，在控制其他變數後，'
+      +T("e4",0,"每多睡 1 小時，GPA 平均提升 0.41 分（p &lt; .001）")+'，效果相當可觀。手機使用時數對 GPA 有顯著正向影響，每多使用 1 小時，GPA 提升 0.039 分，'
+      +T("e5",0,"顯示手機可能作為學習工具，有助於學業表現")+'。'
+      +T("e3",0,"性別每增加 1 單位，GPA 下降 0.082 分")+'，但未達顯著。</p>'
+      +'<h3>五、結論與建議</h3><p>'+T("e6",0,"本研究證實，睡眠不足會導致學業表現下降")+'，而適度使用手機則能提升成績。'
+      +T("e6",0,"建議學校推動「每晚睡足 8 小時」政策")+'，並鼓勵學生善用手機進行學習。</p>'
+  };
+  document.getElementById("report-en").innerHTML = R.en;
+  document.getElementById("report-zh").innerHTML = R.zh;
+
+  const KEYS = ["e1","e2","e3","e4","e5","e6","b"];
+  const NUM = {e1:"1",e2:"2",e3:"3",e4:"4",e5:"5",e6:"6",b:"Bonus"};
+  const flagged = new Set();
+  let checked = false;
+  const all = () => document.querySelectorAll("#s5 .fl");
+  function paint(){
+    all().forEach(el=>{
+      const k = el.dataset.k;
+      el.classList.toggle("on", flagged.has(k) && !checked);
+      el.classList.remove("hit","miss","false");
+      if(checked){
+        if(k[0]!=="d") el.classList.add(flagged.has(k) ? "hit" : "miss");
+        else if(flagged.has(k)) el.classList.add("false");
+      }
+      const bd = el.querySelector(".badge");
+      if(bd) bd.textContent = (checked && k[0]!=="d") ? "#"+NUM[k] : "";
+    });
+    document.getElementById("ste-stat").textContent = "Flagged 已標記 " + flagged.size;
+  }
+  function toggle(el){
+    if(checked) return;
+    const k = el.dataset.k;
+    flagged.has(k) ? flagged.delete(k) : flagged.add(k);
+    paint();
+  }
+  all().forEach(el=>{
+    el.addEventListener("click", ()=>toggle(el));
+    el.addEventListener("keydown", e=>{ if(e.key==="Enter"||e.key===" "){ e.preventDefault(); toggle(el); } });
+  });
+  document.getElementById("ste-check").addEventListener("click", ()=>{
+    checked = true; stopTimer(); paint();
+    const found = KEYS.filter(k=>flagged.has(k)).length;
+    const fa = [...flagged].filter(k=>k[0]==="d").length;
+    document.getElementById("ste-score").textContent = "Found 找到 "+found+" / 7 · False alarms 誤報 "+fa;
+    document.getElementById("ste-legend").style.display = "block";
+    let h = KEYS.map(k=>'<div class="ans-item"><b class="k">'+(NUM[k]==="Bonus"?"Bonus":"#"+NUM[k])+'</b> '+(flagged.has(k)?"✅ ":"⬜ ")+ANS[k][0]+'<span class="zh">'+ANS[k][1]+'</span></div>').join("");
+    const fas = [...flagged].filter(k=>k[0]==="d");
+    if(fas.length) h += fas.map(k=>'<div class="ans-item"><b class="k">OK</b> ❕ '+DIS[k][0]+'<span class="zh">'+DIS[k][1]+'</span></div>').join("");
+    h += '<div class="ans-item"><b class="k">Ref.</b> Corrected model (duplicates removed, gender and dept categorical, N = 240): sleep β = 0.155 (p &lt; .001), phone β = −0.110 (p &lt; .001), night job β = −0.183 (p = .014), gender n.s. (p = .59).<span class="zh">修正後模型（移除重複、性別與科系為類別變數，N = 240）：睡眠 β = 0.155、手機 β = −0.110、夜間打工 β = −0.183、性別不顯著。</span></div>';
+    const box = document.getElementById("ste-ans"); box.innerHTML = h; box.classList.add("show");
+  });
+  document.getElementById("ste-reset").addEventListener("click", ()=>{
+    flagged.clear(); checked = false; paint();
+    document.getElementById("ste-score").textContent = "";
+    document.getElementById("ste-legend").style.display = "none";
+    document.getElementById("ste-ans").classList.remove("show");
+  });
+
+  /* timer */
+  let left = 600, tmr = null;
+  const tm = document.getElementById("tm"), tb = document.getElementById("tm-btn");
+  const show = () => { tm.textContent = String(Math.floor(left/60)).padStart(2,"0")+":"+String(left%60).padStart(2,"0"); };
+  function stopTimer(){ if(tmr){ clearInterval(tmr); tmr = null; tb.textContent = "⏱ Start 10-min timer 開始計時"; } }
+  tb.addEventListener("click", ()=>{
+    if(tmr){ stopTimer(); return; }
+    if(left<=0) left = 600;
+    tb.textContent = "⏸ Pause 暫停";
+    tmr = setInterval(()=>{ left--; show(); if(left<=0){ stopTimer(); tm.textContent = "Time! 時間到"; } }, 1000);
+  });
+  show();
+
+  /* ============ quiz ============ */
+  initQuiz("quiz", [
+    {en:"Why are errors in data analysis called “silent”?", zh:"為什麼說數據分析的錯誤是「無聲的」？",
+     opts:["They only happen in quiet labs 只發生在安靜的實驗室","A wrong analysis still runs and produces numbers, charts, and p-values 錯誤的分析照樣跑完並產出數字、圖表和 p 值","AI never makes mistakes in statistics AI 不會在統計上出錯"], ans:1,
+     exp_en:"Unlike software, nothing crashes — so verification has to be deliberate.", exp_zh:"不像軟體會當機——所以驗證必須刻意去做。"},
+    {en:"The AI’s report uses n = 245, but your file has 300 rows. Your first move?", zh:"AI 報告用 n = 245，但檔案有 300 筆。你的第一步是？",
+     opts:["Trust it; AI cleaned the data 相信它，AI 已清理過","Ask which rows were dropped and why, and whether they differ from the rest 問清楚刪了哪些、為什麼、它們和其他人有沒有差別","Rerun until n = 300 一直重跑直到 n = 300"], ans:1,
+     exp_en:"Here the dropped rows were mostly night-job students — the sample no longer represents everyone.", exp_zh:"本例被刪的多是夜間打工學生——樣本已不再代表全體。"},
+    {en:"Which belongs to Vibe (before you start)?", zh:"下列哪一項屬於 Vibe（動手之前）？",
+     opts:["Recompute one number by hand 手算一個數字","Decide in advance what counts as a finding 事先決定什麼算有發現","Run a sensitivity analysis 做敏感度分析"], ans:1,
+     exp_en:"Deciding in advance protects you from forking paths and p-hacking.", exp_zh:"事先決定，才不會被結果牽著走（避免分叉路徑與 p-hacking）。"},
+    {en:"Phone hours correlate positively with GPA overall but negatively within every department. This is…", zh:"手機時數整體與 GPA 正相關，但每一系內都是負相關。這是……",
+     opts:["Simpson’s paradox Simpson 悖論","A hallucination 幻覺","Proof that phones help learning 手機有助學習的證據"], ans:0,
+     exp_en:"A grouping variable (department) reverses the direction; controlling for it gives β = −0.110.", exp_zh:"分組變數（科系）讓方向反轉；控制科系後 β = −0.110。"},
+    {en:"Which prompt rule targets hallucinated numbers?", zh:"哪一條 prompt 規則是針對「幻覺數字」？",
+     opts:["Report the row count after every step 每一步回報筆數","Use only numbers that actually appear in the output 只能使用輸出中實際出現的數字","Provide re-runnable code 提供可重跑的程式碼"], ans:1,
+     exp_en:"And still check: the report’s “0.41” vs. the table’s 0.140 is exactly this pitfall.", exp_zh:"仍然要核對：報告的「0.41」對上表格的 0.140，正是這個陷阱。"}
+  ], {stat:"q-stat", fill:"q-fill", msg:"q-msg"});
+
+});
+</script>
+
+</body>
+</html>

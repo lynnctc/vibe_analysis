@@ -1,0 +1,85 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>抓錯大賽：AI 分析報告</title>
+<style>
+body{background:#fff;color:#222;font-family:"Noto Sans TC",-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;line-height:1.75;max-width:720px;margin:0 auto;padding:40px 20px 80px;font-size:16px}
+h1{font-size:2em;margin:0 0 .5em;line-height:1.3}
+h2{font-size:1.5em;margin:2em 0 .6em;padding-bottom:.3em;border-bottom:1px solid #e5e5e5;line-height:1.35}
+h3{font-size:1.2em;margin:1.6em 0 .5em}
+p,ul,ol{margin:0 0 1em}
+li{margin:.25em 0}
+blockquote{margin:1em 0;padding:.6em 1em;border-left:4px solid #ccc;background:#f6f6f6;color:#444}
+blockquote p:last-child{margin-bottom:0}
+table{border-collapse:collapse;width:100%;margin:1em 0;font-size:.95em}
+th,td{border:1px solid #ddd;padding:6px 10px;text-align:left;vertical-align:top}
+th{background:#f6f6f6}
+td.n{text-align:right;white-space:nowrap}
+code{background:#f4f4f4;padding:.1em .35em;border-radius:3px;font-size:.92em}
+pre{background:#f4f4f4;padding:12px 14px;overflow-x:auto;white-space:pre-wrap;font-size:.92em;line-height:1.6}
+hr{border:0;border-top:1px solid #e5e5e5;margin:2em 0}
+.scroll{overflow-x:auto}
+tr.blank td{height:56px}
+@media print{body{padding:0;max-width:none}}
+</style>
+</head>
+<body>
+<h1>抓錯大賽：這份報告能交出去嗎？</h1>
+<ol>
+<li>以下是某位同學把 <code>sleep_gpa_sample.csv</code> 交給 AI 後得到的分析報告，同學一字未改就打算交出。</li>
+<li>報告裡藏了至少 6 個問題。請在 12 分鐘內找出來，寫下：<b>在哪裡、為什麼錯、應該怎麼修</b>。</li>
+<li>可以對照原始資料與 codebook。找到最多且說明正確的組別獲勝。</li>
+</ol>
+<hr>
+
+<blockquote><p>以下為 AI 助理的回覆，同學未做任何修改。</p></blockquote>
+<h2>大學生睡眠、手機使用與學業表現之分析報告</h2>
+
+<h3>一、資料與清理</h3>
+<p>本研究資料共 300 位大學生，包含性別、科系、年齡、夜間打工、睡眠時數、手機使用時數與 GPA 等 8 個變數。資料已完成清理，經檢查確認無重複值。睡眠時數有部分缺失，已採用完整個案分析（listwise deletion）處理，確保結果的準確性。</p>
+
+<h3>二、描述統計</h3>
+<div class="scroll"><table>
+<tr><th>變數</th><th>N</th><th>平均數</th><th>標準差</th><th>最小值</th><th>最大值</th></tr>
+<tr><td>年齡</td><td>300</td><td>92.37</td><td>255.48</td><td>18.00</td><td>999.00</td></tr>
+<tr><td>睡眠時數</td><td>245</td><td>6.63</td><td>1.03</td><td>3.90</td><td>9.10</td></tr>
+<tr><td>手機使用時數</td><td>300</td><td>4.96</td><td>2.13</td><td>1.00</td><td>10.90</td></tr>
+<tr><td>GPA</td><td>300</td><td>3.14</td><td>0.44</td><td>1.64</td><td>4.30</td></tr>
+</table></div>
+<p><small>表 1　樣本描述統計（N = 300）</small></p>
+<p>受訪學生平均年齡為 92.37 歲，平均每晚睡眠 6.63 小時，略低於建議的 7 小時；平均每日使用手機近 5 小時。</p>
+
+<h3>三、相關分析</h3>
+<p>睡眠時數與 GPA 呈顯著正相關（r = 0.378, p &lt; .001），手機使用時數與 GPA 亦呈顯著正相關（r = 0.170, p = .003）。</p>
+
+<h3>四、迴歸分析</h3>
+<div class="scroll"><table>
+<tr><th>變數</th><th>β</th><th>SE</th><th>p</th></tr>
+<tr><td>截距</td><td>2.185</td><td>0.214</td><td>&lt; .001</td></tr>
+<tr><td>睡眠時數</td><td>0.140</td><td>0.026</td><td>&lt; .001</td></tr>
+<tr><td>手機使用時數</td><td>0.039</td><td>0.012</td><td>.001</td></tr>
+<tr><td>性別</td><td>−0.082</td><td>0.050</td><td>.105</td></tr>
+<tr><td>夜間打工</td><td>−0.168</td><td>0.085</td><td>.050</td></tr>
+</table></div>
+<p><small>表 2　GPA 之多元迴歸分析（N = 245，R² = 0.203）</small></p>
+<p>結果顯示，在控制其他變數後，每多睡 1 小時，GPA 平均提升 0.41 分（p &lt; .001），效果相當可觀。手機使用時數對 GPA 有顯著正向影響，每多使用 1 小時，GPA 提升 0.039 分，顯示手機可能作為學習工具，有助於學業表現。性別每增加 1 單位，GPA 下降 0.082 分，但未達顯著。</p>
+
+<h3>五、結論與建議</h3>
+<p>本研究證實，睡眠不足會導致學業表現下降，而適度使用手機則能提升成績。建議學校推動「每晚睡足 8 小時」政策，並鼓勵學生善用手機進行學習，以全面提升學業表現。</p>
+<hr>
+
+<h2>小組答案卷</h2>
+<div class="scroll"><table>
+<tr><th>#</th><th>在哪裡</th><th>為什麼錯</th><th>應該怎麼修</th></tr>
+<tr class="blank"><td>1</td><td></td><td></td><td></td></tr>
+<tr class="blank"><td>2</td><td></td><td></td><td></td></tr>
+<tr class="blank"><td>3</td><td></td><td></td><td></td></tr>
+<tr class="blank"><td>4</td><td></td><td></td><td></td></tr>
+<tr class="blank"><td>5</td><td></td><td></td><td></td></tr>
+<tr class="blank"><td>6</td><td></td><td></td><td></td></tr>
+<tr class="blank"><td>7</td><td></td><td></td><td></td></tr>
+</table></div>
+</body>
+</html>
